@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investment Allocation Calculator</title>
+<style>
+  :root {
+    --bg: #131313;
+    --bg-raised: #1c1c1c;
+    --bg-input: #202020;
+    --border: #2c2c2c;
+    --text: #ffffff;
+    --text-dim: #a3a3a3;
+    --text-faint: #6b6b6b;
+    --primary: #5cff61;
+    --primary-dim: #00a822;
+    --danger: #ff5c5c;
+    --radius: 10px;
+    --mono: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  header {
+    padding: 12px 4px 28px;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--primary);
+    margin: 0 0 8px;
+  }
+
+  h1 {
+    font-size: clamp(24px, 5vw, 32px);
+    margin: 0 0 6px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .subhead {
+    color: var(--text-dim);
+    font-size: 14.5px;
+    margin: 0;
+    line-height: 1.5;
+    max-width: 52ch;
+  }
+
+  section {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+
+  .capital-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .capital-label {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .capital-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .currency-sign {
+    position: absolute;
+    left: 14px;
+    color: var(--text-dim);
+    font-size: 20px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  input[type="number"].capital-input {
+    width: 190px;
+    max-width: 55vw;
+    background: var(--bg-input);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 700;
+    font-family: var(--mono);
+    padding: 12px 14px 12px 30px;
+    min-height: 48px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] { -moz-appearance: textfield; }
+
+  input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(92, 255, 97, 0.18);
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .section-title h2 {
+    font-size: 15px;
+    margin: 0;
+    color: var(--text-dim);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .total-confidence {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text-faint);
+  }
+
+  .total-confidence strong {
+    color: var(--primary);
+    font-weight: 700;
+  }
+
+  #investment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .investment-row {
+    display: grid;
+    grid-template-columns: 1fr 90px auto;
+    gap: 10px;
+    align-items: center;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    transition: border-color 0.25s ease, transform 0.2s ease;
+  }
+
+  .investment-row.updated {
+    border-color: var(--primary-dim);
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .field-group label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-faint);
+    padding-left: 2px;
+  }
+
+  input.name-input,
+  input.confidence-input {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 15px;
+    padding: 10px 10px;
+    min-height: 40px;
+    width: 100%;
+    font-family: var(--sans);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  input.confidence-input {
+    font-family: var(--mono);
+    text-align: center;
+    font-weight: 700;
+  }
+
+  .remove-btn {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    color: var(--text-faint);
+    width: 40px;
+    height: 40px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 8px;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    align-self: end;
+  }
+
+  .remove-btn:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: rgba(255, 92, 92, 0.08);
+  }
+
+  .row-result {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 2px;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--bg);
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-dim), var(--primary));
+    width: 0%;
+    border-radius: 5px;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .row-amount {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    min-width: 78px;
+    text-align: right;
+    transition: color 0.2s ease;
+  }
+
+  .row-pct {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    min-width: 40px;
+    text-align: right;
+  }
+
+  #add-btn {
+    width: 100%;
+    margin-top: 14px;
+    background: transparent;
+    border: 1.5px dashed var(--border);
+    color: var(--text-dim);
+    border-radius: var(--radius);
+    padding: 12px;
+    min-height: 48px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  #add-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: rgba(92, 255, 97, 0.05);
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .summary-cell {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 12px;
+    text-align: center;
+  }
+
+  .summary-cell .label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    margin-bottom: 6px;
+  }
+
+  .summary-cell .value {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .summary-cell.accent .value {
+    color: var(--primary);
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 14px;
+    padding: 24px 0;
+  }
+
+  .warning-banner {
+    display: none;
+    background: rgba(255, 92, 92, 0.08);
+    border: 1px solid rgba(255, 92, 92, 0.35);
+    color: var(--danger);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+
+  .warning-banner.show { display: block; }
+
+  footer {
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 12px;
+    margin-top: 30px;
+  }
+
+  @media (max-width: 480px) {
+    .investment-row {
+      grid-template-columns: 1fr 74px 44px;
+    }
+    .summary-grid {
+      grid-template-columns: 1fr;
+    }
+    .capital-input-wrap { width: 100%; }
+    input[type="number"].capital-input { width: 100%; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Kay's</p>
+    <h1>Investment Allocation Calculator</h1>
+    <p class="subhead">Set your total capital and rate each investment's confidence from 1–10. Amounts split automatically, in proportion to confidence.</p>
+  </header>
+
+  <section id="capital-section">
+    <div class="capital-row">
+      <span class="capital-label">Total capital</span>
+      <div class="capital-input-wrap">
+        <span class="currency-sign">£</span>
+        <input type="number" id="capital-input" class="capital-input" min="0" step="1" value="450" inputmode="decimal">
+      </div>
+    </div>
+  </section>
+
+  <section id="investments-section">
+    <div class="section-title">
+      <h2>Investments</h2>
+      <span class="total-confidence">Total confidence: <strong id="total-confidence">0</strong></span>
+    </div>
+    <div class="warning-banner" id="warning-banner">Add at least one investment with a confidence above 0 to calculate a split.</div>
+    <div id="investment-list"></div>
+    <button id="add-btn" type="button">+ Add investment</button>
+  </section>
+
+  <section id="summary-section">
+    <div class="summary-grid">
+      <div class="summary-cell">
+        <div class="label">Investments</div>
+        <div class="value" id="summary-count">0</div>
+      </div>
+      <div class="summary-cell">
+        <div class="label">Allocated</div>
+        <div class="value" id="summary-allocated">£0.00</div>
+      </div>
+      <div class="summary-cell accent">
+        <div class="label">Per confidence pt.</div>
+        <div class="value" id="summary-per-point">£0.00</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Splits are calculated live from your confidence ratings — nothing is saved or sent anywhere.</footer>
+</main>
+
+<script>
+(function () {
+  const listEl = document.getElementById('investment-list');
+  const addBtn = document.getElementById('add-btn');
+  const capitalInput = document.getElementById('capital-input');
+  const totalConfidenceEl = document.getElementById('total-confidence');
+  const warningBanner = document.getElementById('warning-banner');
+  const summaryCount = document.getElementById('summary-count');
+  const summaryAllocated = document.getElementById('summary-allocated');
+  const summaryPerPoint = document.getElementById('summary-per-point');
+
+  let idCounter = 0;
+  let investments = [
+    { id: idCounter++, name: 'Apple', confidence: 7 },
+    { id: idCounter++, name: 'CROX', confidence: 4 },
+    { id: idCounter++, name: 'BRK.B', confidence: 9 }
+  ];
+
+  function currency(n) {
+    if (!isFinite(n)) n = 0;
+    return '£' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function render() {
+    listEl.innerHTML = '';
+
+    if (investments.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'No investments yet — add one to begin.';
+      listEl.appendChild(empty);
+    }
+
+    investments.forEach(inv => {
+      const row = document.createElement('div');
+      row.className = 'investment-row';
+      row.dataset.id = inv.id;
+
+      row.innerHTML = `
+        <div class="field-group">
+          <label>Symbol / Name</label>
+          <input type="text" class="name-input" value="${escapeAttr(inv.name)}" placeholder="e.g. Apple" maxlength="24">
+        </div>
+        <div class="field-group">
+          <label>Confidence</label>
+          <input type="number" class="confidence-input" value="${inv.confidence}" min="1" max="10" step="1">
+        </div>
+        <button class="remove-btn" type="button" aria-label="Remove investment" title="Remove investment">×</button>
+        <div class="row-result">
+          <div class="bar-track"><div class="bar-fill"></div></div>
+          <span class="row-pct"></span>
+          <span class="row-amount"></span>
+        </div>
+      `;
+
+      row.querySelector('.name-input').addEventListener('input', e => {
+        inv.name = e.target.value;
+      });
+
+      row.querySelector('.confidence-input').addEventListener('input', e => {
+        let v = parseFloat(e.target.value);
+        if (isNaN(v)) v = 0;
+        v = Math.max(0, Math.min(10, v));
+        inv.confidence = v;
+        updateResults();
+      });
+
+      row.querySelector('.remove-btn').addEventListener('click', () => {
+        investments = investments.filter(i => i.id !== inv.id);
+        render();
+      });
+
+      listEl.appendChild(row);
+    });
+
+    updateResults();
+  }
+
+  function escapeAttr(str) {
+    return String(str).replace(/"/g, '&quot;');
+  }
+
+  function updateResults() {
+    const capital = Math.max(0, parseFloat(capitalInput.value) || 0);
+    const totalConfidence = investments.reduce((sum, inv) => sum + (parseFloat(inv.confidence) || 0), 0);
+
+    totalConfidenceEl.textContent = totalConfidence.toFixed(0);
+    warningBanner.classList.toggle('show', investments.length > 0 && totalConfidence <= 0);
+
+    let allocatedTotal = 0;
+    let maxPct = 0;
+    const rowsData = [];
+
+    investments.forEach(inv => {
+      const conf = parseFloat(inv.confidence) || 0;
+      const pct = totalConfidence > 0 ? conf / totalConfidence : 0;
+      const amount = totalConfidence > 0 ? capital * pct : 0;
+      allocatedTotal += amount;
+      maxPct = Math.max(maxPct, pct);
+      rowsData.push({ id: inv.id, amount, pct });
+    });
+
+    rowsData.forEach(data => {
+      const row = listEl.querySelector(`.investment-row[data-id="${data.id}"]`);
+      if (!row) return;
+      const fill = row.querySelector('.bar-fill');
+      const pctEl = row.querySelector('.row-pct');
+      const amountEl = row.querySelector('.row-amount');
+      fill.style.width = (data.pct * 100).toFixed(1) + '%';
+      pctEl.textContent = (data.pct * 100).toFixed(1) + '%';
+      amountEl.textContent = currency(data.amount);
+    });
+
+    summaryCount.textContent = investments.length;
+    summaryAllocated.textContent = currency(allocatedTotal);
+    summaryPerPoint.textContent = totalConfidence > 0 ? currency(capital / totalConfidence) : currency(0);
+  }
+
+  addBtn.addEventListener('click', () => {
+    investments.push({ id: idCounter++, name: '', confidence: 5 });
+    render();
+    const inputs = listEl.querySelectorAll('.name-input');
+    const last = inputs[inputs.length - 1];
+    if (last) last.focus();
+  });
+
+  capitalInput.addEventListener('input', updateResults);
+
+  render();
+})();
+</script>
+</body>
+</html>
